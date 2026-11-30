@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMBA GFS 2027 — Anonymous Swap Portal</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #1f2937; margin: 0; padding: 20px; }
+    .container { max-width: 720px; margin: auto; }
+    .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 20px; }
+    h1 { font-size: 1.4rem; margin: 0 0 6px; color: #111827; }
+    p.sub { color: #6b7280; font-size: 0.9rem; margin: 0 0 20px; }
+    label { display: block; font-weight: 600; font-size: 0.88rem; margin: 14px 0 6px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+    button { margin-top: 18px; width: 100%; background: #1f4e78; color: #fff; border: none; padding: 12px; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #163a5a; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; background: #e0f2fe; color: #0369a1; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; }
+    th { background: #f9fafb; color: #374151; }
+    .alert { padding: 12px; border-radius: 8px; margin-top: 14px; font-size: 0.9rem; display: none; }
+    .alert.ok { background: #dcfce7; color: #166534; display: block; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>EMBA GFS 2027 — Anonymous Swap Request</h1>
+    <p class="sub">Your name & entry number remain hidden on the public board and are visible only to the CR to finalize mutual swaps.</p>
+
+    <form id="swapForm">
+      <div class="row">
+        <div>
+          <label>Entry Number (Hidden)</label>
+          <input type="text" id="entryNo" placeholder="e.g., 2025SME6501" required />
+        </div>
+        <div>
+          <label>Full Name (Hidden)</label>
+          <input type="text" id="name" placeholder="Your Name" required />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Allotted in Scenario 1 (Form 1)</label>
+          <select id="s1Current" required>
+            <option value="">-- Select University --</option>
+            <option>SDA Bocconi</option>
+            <option>WU Vienna</option>
+            <option>IÉSEG</option>
+            <option>Huddersfield</option>
+          </select>
+        </div>
+        <div>
+          <label>Allotted in Scenario 3 (Form 2)</label>
+          <select id="s3Current" required>
+            <option value="">-- Select University --</option>
+            <option>WU Vienna</option>
+            <option>IÉSEG</option>
+            <option>emlyon</option>
+            <option>Huddersfield</option>
+            <option>Skolkovo</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Where You Actually Want to Go (1st Choice)</label>
+          <select id="want1" required>
+            <option value="">-- Select Target University --</option>
+            <option>WU Vienna</option>
+            <option>IÉSEG</option>
+            <option>emlyon</option>
+            <option>SDA Bocconi</option>
+            <option>Huddersfield</option>
+            <option>Skolkovo</option>
+          </select>
+        </div>
+        <div>
+          <label>Backup Target (Optional 2nd Choice)</label>
+          <select id="want2">
+            <option value="None">None</option>
+            <option>WU Vienna</option>
+            <option>IÉSEG</option>
+            <option>emlyon</option>
+            <option>SDA Bocconi</option>
+            <option>Huddersfield</option>
+            <option>Skolkovo</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn">Submit Anonymous Swap Request</button>
+      <div id="msg" class="alert"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h1>Live Anonymous Swap Board</h1>
+    <p class="sub">Identities are masked with anonymous IDs (`EMBA-XX`). Contact the CR with the Alias ID if you see a direct or 3-way match.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Alias</th>
+          <th>Has (S1)</th>
+          <th>Has (S3)</th>
+          <th>Wants (#1)</th>
+          <th>Backup (#2)</th>
+        </tr>
+      </thead>
+      <tbody id="boardBody">
+        <tr><td colspan="5">Loading live requests...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL";
+
+  async function loadBoard() {
+    try {
+      const res = await fetch(SCRIPT_URL);
+      const data = await res.json();
+      const tbody = document.getElementById("boardBody");
+      if (!data.length) {
+        tbody.innerHTML = "<tr><td colspan='5'>No swap requests posted yet.</td></tr>";
+        return;
+      }
+      tbody.innerHTML = data.map(r => `
+        <tr>
+          <td><span class="badge">${r.alias}</span></td>
+          <td>${r.s1Current}</td>
+          <td>${r.s3Current}</td>
+          <td><strong>${r.want1}</strong></td>
+          <td>${r.want2}</td>
+        </tr>
+      `).join("");
+    } catch (e) {
+      document.getElementById("boardBody").innerHTML = "<tr><td colspan='5'>Connect Script URL to load live board.</td></tr>";
+    }
+  }
+
+  document.getElementById("swapForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    btn.textContent = "Submitting...";
+
+    const payload = {
+      entryNo: document.getElementById("entryNo").value,
+      name: document.getElementById("name").value,
+      s1Current: document.getElementById("s1Current").value,
+      s3Current: document.getElementById("s3Current").value,
+      want1: document.getElementById("want1").value,
+      want2: document.getElementById("want2").value
+    };
+
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      const msg = document.getElementById("msg");
+      msg.className = "alert ok";
+      msg.textContent = `Saved! Your public anonymous ID is ${result.alias}.`;
+      loadBoard();
+    } catch (err) {
+      alert("Submission error—please verify your Apps Script deployment URL.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Submit Anonymous Swap Request";
+    }
+  });
+
+  loadBoard();
+</script>
+</body>
+</html>
