@@ -220,18 +220,20 @@
       notes: document.getElementById("notes").value
     };
 
-    try {
-      const res = await fetch(SCRIPT_URL, {
+   try {
+      await fetch(SCRIPT_URL, {
         method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       });
-      const result = await res.json();
+
       const msg = document.getElementById("msg");
       msg.className = "alert ok";
-      msg.textContent = `Saved! Your public anonymous ID is ${result.alias}.`;
-      loadBoard();
+      msg.textContent = "Saved! Your anonymous swap request is now on the live board.";
+      setTimeout(loadBoard, 1200);
     } catch (err) {
-      alert("Error submitting—please check the Google Apps Script Web App URL.");
+      alert("Network error—please check that your Apps Script URL ends in /exec and access is set to Anyone.");
     } finally {
       btn.disabled = false;
       btn.textContent = "Post Anonymous Swap Request";
